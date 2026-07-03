@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Operativo - Microservicios</title>
+    <!-- Carga de variables inyectadas por Docker -->
+    <script src="/env-config.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --primary-color: #3b82f6;
+            --accent-color: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 2.5rem;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .card {
+            background-color: var(--surface-color);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: var(--text-main);
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 1rem;
+        }
+
+        .data-container {
+            margin-top: 1.5rem;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1.25rem;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary-color);
+            animation: fadeIn 0.4s ease-out;
+            transition: background 0.2s;
+        }
+
+        .item:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .item.despacho {
+            border-left-color: var(--accent-color);
+        }
+
+        .loading {
+            color: var(--text-muted);
+            font-style: italic;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .error {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            padding: 1.25rem;
+            border-radius: 10px;
+            border-left: 4px solid #ef4444;
+            font-size: 0.9rem;
+            word-wrap: break-word;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.875rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-top: 1.5rem;
+            width: 100%;
+            font-weight: 600;
+            font-family: inherit;
+        }
+
+        button:hover {
+            background-color: #2563eb;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-despacho {
+            background-color: var(--accent-color);
+        }
+        
+        .btn-despacho:hover {
+            background-color: #059669;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .debug-info {
+            margin-top: 3rem;
+            padding: 1.5rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            width: 100%;
+            max-width: 1000px;
+            border: 1px dashed rgba(255,255,255,0.1);
+        }
+
+        .debug-info code {
+            color: #fbbf24;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Panel Operativo de Microservicios</h1>
+
+    <div class="container">
+        <!-- Ventas -->
+        <div class="card">
+            <h2>🛍️ Microservicio Ventas</h2>
+            <div id="ventas-data" class="data-container">
+                <div class="loading">Cargando datos...</div>
+            </div>
+            <button onclick="fetchVentas()">Actualizar Ventas</button>
+        </div>
+
+        <!-- Despachos -->
+        <div class="card">
+            <h2>🚚 Microservicio Despachos</h2>
+            <div id="despachos-data" class="data-container">
+                <div class="loading">Cargando datos...</div>
+            </div>
+            <button class="btn-despacho" onclick="fetchDespachos()">Actualizar Despachos</button>
+        </div>
+    </div>
+    
+    <div class="debug-info">
+        <strong>⚙️ Entorno Detectado:</strong><br><br>
+        URL API Ventas: <code id="env-ventas-url"></code><br>
+        URL API Despachos: <code id="env-despachos-url"></code>
+    </div>
+
+    <script>
+        // Si las variables inyectadas no existen, usa valores por defecto para desarrollo local
+        const urlVentas = window.ENV_VENTAS || 'http://localhost:8081/api/ventas';
+        const urlDespachos = window.ENV_DESPACHOS || 'http://localhost:8082/api/despachos';
+        
+        document.getElementById('env-ventas-url').textContent = urlVentas;
+        document.getElementById('env-despachos-url').textContent = urlDespachos;
+
+        async function fetchVentas() {
+            const container = document.getElementById('ventas-data');
+            container.innerHTML = '<div class="loading">Consultando API de Ventas...</div>';
+            try {
+                const response = await fetch(urlVentas);
+                if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                const data = await response.json();
+                
+                container.innerHTML = '';
+                if(Array.isArray(data) && data.length > 0) {
+                    data.forEach(item => {
+                        container.innerHTML += `
+                            <div class="item">
+                                <strong>Venta #${item.id || 'N/A'}</strong><br>
+                                <span style="color: var(--text-muted)">Cliente:</span> ${item.cliente || 'Desconocido'}<br>
+                                <span style="color: var(--text-muted)">Monto:</span> $${item.monto || item.total || 0}
+                            </div>
+                        `;
+                    });
+                } else {
+                    container.innerHTML = `<div class="item">Respuesta vacía o formato incorrecto.</div>`;
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="error"><strong>Error de conexión:</strong><br>${error.message}</div>`;
+            }
+        }
+
+        async function fetchDespachos() {
+            const container = document.getElementById('despachos-data');
+            container.innerHTML = '<div class="loading">Consultando API de Despachos...</div>';
+            try {
+                const response = await fetch(urlDespachos);
+                if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                const data = await response.json();
+                
+                container.innerHTML = '';
+                if(Array.isArray(data) && data.length > 0) {
+                    data.forEach(item => {
+                        container.innerHTML += `
+                            <div class="item despacho">
+                                <strong>Despacho #${item.id || 'N/A'}</strong><br>
+                                <span style="color: var(--text-muted)">Dirección:</span> ${item.direccion || 'No indicada'}<br>
+                                <span style="color: var(--text-muted)">Estado:</span> <span style="color: #fbbf24">${item.estado || item.status || 'Pendiente'}</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    container.innerHTML = `<div class="item despacho">Respuesta vacía o formato incorrecto.</div>`;
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="error"><strong>Error de conexión:</strong><br>${error.message}</div>`;
+            }
+        }
+
+        // Carga inicial al cargar la página
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchVentas();
+            fetchDespachos();
+        });
+    </script>
+</body>
+</html>
